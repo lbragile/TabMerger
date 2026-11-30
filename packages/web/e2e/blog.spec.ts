@@ -111,6 +111,28 @@ test.describe('Blog', () => {
     expect(res?.status()).toBe(404)
   })
 
+  // The paged routes' answers for every kind of [n]. Under `next dev` these always pass: the
+  // production-only 500 they once hit (a page prerendered from an empty param list) is guarded by
+  // __tests__/on-demand-routes.test.ts.
+  test('paged listings: a non-number is a 404, and tag and localized paths redirect page 1 and 404 past the end', async ({ request }) => {
+    // Unprefixed paths first: a localized response sets NEXT_LOCALE, and the proxy then sends an
+    // unprefixed path to that locale with a 307 of its own.
+    const cases: [path: string, status: number, location?: string][] = [
+      ['/blog/page/abc', 404],
+      ['/blog/tags/chrome/page/1', 308, '/blog/tags/chrome'],
+      ['/blog/tags/chrome/page/999', 404],
+      ['/blog/tags/chrome/page/abc', 404],
+      ['/blog/tags/no-such-tag/page/2', 404],
+      ['/de/blog/page/999', 404],
+      ['/fr/blog/page/1', 308, '/fr/blog'],
+    ]
+    for (const [path, status, location] of cases) {
+      const res = await request.get(path, { maxRedirects: 0 })
+      expect(res.status(), path).toBe(status)
+      if (location) expect(new URL(res.headers().location, 'http://localhost').pathname, path).toBe(location)
+    }
+  })
+
   test('page 2 with a small dev page size (BLOG_DEV_PLACEHOLDERS_PER_PAGE=2)', async ({ page }) => {
     test.skip(!process.env.BLOG_DEV_PLACEHOLDERS_PER_PAGE, 'needs the dev server started with BLOG_DEV_PLACEHOLDERS_PER_PAGE=2')
     await page.goto('/blog/page/2')
