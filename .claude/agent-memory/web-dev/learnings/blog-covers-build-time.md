@@ -41,3 +41,5 @@ metadata:
 - **Headless browser profiles in the scratchpad** can't be read or deleted from Bash after the capture (Permission denied). Use a fresh profile folder for each run.
 - **Saved tabs keep their tab-group chip:** Merge with current copies each live tab's `chromeGroup`.
 - **Git Bash `sed -i` turns CRLF files into LF.** Use Node or `perl -pi` on the mdx files.
+
+**Site social card** (`app/opengraph-image.png` + identical `twitter-image.png`, also the README hero): rebuilt by `scripts/blog-screenshots/siteOg.mjs` from a real popup capture (`tm/siteOgShot.spec.ts`). Capture from a production build with `VITE_AI_ENABLED=false` (store users see no Pro AI button; the older blog popup shots were taken with AI on). `popupWithGroups` in `shotHelpers.ts` always seeds "Work" and "Reading list" with fixed ids, so a spec wanting its own Work group must seed its own list or the sidebar shows two. A wrapper wxt config that spreads `wxt.config.ts` and sets `outDir` builds into the scratchpad without touching `.output/`.

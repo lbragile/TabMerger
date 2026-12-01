@@ -22,7 +22,7 @@ installed from the beta guide.
 A cross-browser tab manager for Chrome, Firefox, and Edge. Save, organize, and restore your tab
 sessions, with optional cloud sync (end-to-end encrypted) and AI-powered organizing (Pro AI).
 
-[![TabMerger: saved tabs in named, color-coded groups, with search, windows and sessions](packages/web/app/opengraph-image.png)](https://tabmerger.com)
+[![TabMerger: saved tabs in named, color-coded groups and windows, with search, recently closed tabs, auto-saves and sessions](packages/web/app/opengraph-image.png)](https://tabmerger.com)
 
 **What it does** ([full feature list](https://tabmerger.com/features)):
 
