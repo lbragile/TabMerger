@@ -171,7 +171,10 @@ jobs:
       - name: Deploy production
         id: deploy
         run: |
-          out=$(vercel deploy --prebuilt --prod --non-interactive --format json)
+          # --archive=tgz: the prerendered site is over the CLI's 15,000-file upload
+          # limit. `|| { echo ...; }` prints Vercel's error, which bash -e would
+          # otherwise hide by exiting inside the $(...).
+          out=$(vercel deploy --prebuilt --archive=tgz --prod --non-interactive --format json) || { echo "$out"; exit 1; }
           echo "$out"
           url=$(printf '%s' "$out" | jq -r '.deployment.url // .url // .deploymentUrl // empty' 2>/dev/null || true)
           if [ -z "$url" ]; then
