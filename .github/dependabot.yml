@@ -13,6 +13,11 @@ updates:
     # has time to be caught before it reaches the pinned SHAs.
     cooldown:
       default-days: 7
+    # Skip patch version bumps to cut PR noise; minor and major bumps still arrive.
+    # `update-types` only filters version updates, so security fixes are unaffected.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch"]
     commit-message:
       prefix: "chore(ci)"
     groups:
