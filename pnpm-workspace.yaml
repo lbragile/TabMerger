@@ -24,6 +24,12 @@ overrides:
   vite@6: '^6.4.4'
   zod@4: '^4.6.6'
   js-yaml@4: '^4.3.2'
+  # The one exception to "inside the major": GHSA-qxr8-q827-836c (ignore patterns skip
+  # braceExpandMax) is fixed only in glob 14.0.6, with no 13.x backport. glob 13's only
+  # consumer is @sentry/bundler-plugins 10 (`glob(patterns, { absolute, nodir, ignore })`),
+  # a call glob 14 keeps; its ignore change only affects patterns that start with `/`,
+  # and we set none. Drop this once @sentry/nextjs 11 (which depends on glob 14) lands.
+  glob@13: '^14.0.6'
   # resend's optional peer. Nothing imports React Email (support mail is sent as
   # plain text/HTML), so it only lands here to satisfy that peer; v1 drags in
   # html-to-text@9 -> deepmerge@4 (advisory with no patched release). v2 uses

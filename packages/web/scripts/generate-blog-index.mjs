@@ -34,10 +34,22 @@ export const PUBLIC_DIR = path.resolve(WEB_ROOT, 'public')
 /** A post folder name: the URL slug (same rule as the `blog_posts.slug` check in the database). */
 export const BLOG_SLUG_PATTERN = /^[a-z0-9-]{1,80}$/
 
-/** A post file name: a locale code such as `en`, `pt-BR` or `zh-CN`, then `.mdx`. */
 /** Where scanBlogContent keeps a post's boxes.json (not one of its locales). */
 const BOXES = Symbol('boxes')
 
+/** The `\u` escape for each character `jsLiteral` replaces. */
+const UNSAFE_CODE_CHARS = { '<': '\\u003C', '>': '\\u003E', '\u2028': '\\u2028', '\u2029': '\\u2029' }
+
+/**
+ * A value as a JavaScript literal for generated source. `JSON.stringify` alone leaves `<`, `>`,
+ * U+2028 and U+2029 as is, which can close a `<script>` or end a line in older parsers, so they
+ * become `\u` escapes. The literal still evaluates (and `JSON.parse`s) to the same value.
+ */
+export function jsLiteral(value) {
+  return JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (char) => UNSAFE_CODE_CHARS[char])
+}
+
+/** A post file name: a locale code such as `en`, `pt-BR` or `zh-CN`, then `.mdx`. */
 const LOCALE_FILE_PATTERN = /^([a-z]{2}(?:-[A-Z]{2})?)\.mdx$/
 
 /** Browser panels a reader doesn't see by default (the switcher starts on Chrome). */
@@ -358,20 +370,20 @@ export function renderBlogIndexModule(posts) {
     'export const BLOG_SOURCES: Record<string, Record<string, BlogSource>> = {',
   ]
   for (const [slug, locales] of Object.entries(posts)) {
-    lines.push(`  ${JSON.stringify(slug)}: {`)
+    lines.push(`  ${jsLiteral(slug)}: {`)
     for (const [locale, { file, words, title, description, published, images, tags, navTitle, cover, placeholder }] of Object.entries(locales)) {
       lines.push(
-        `    ${JSON.stringify(locale)}: {`,
+        `    ${jsLiteral(locale)}: {`,
         `      words: ${words},`,
-        `      title: ${JSON.stringify(title)},`,
-        `      description: ${JSON.stringify(description)},`,
-        `      published: ${JSON.stringify(published)},`,
-        `      images: ${JSON.stringify(images)},`,
-        `      tags: ${JSON.stringify(tags)},`,
-        ...(navTitle ? [`      navTitle: ${JSON.stringify(navTitle)},`] : []),
-        ...(cover ? [`      cover: ${JSON.stringify(cover)},`] : []),
+        `      title: ${jsLiteral(title)},`,
+        `      description: ${jsLiteral(description)},`,
+        `      published: ${jsLiteral(published)},`,
+        `      images: ${jsLiteral(images)},`,
+        `      tags: ${jsLiteral(tags)},`,
+        ...(navTitle ? [`      navTitle: ${jsLiteral(navTitle)},`] : []),
+        ...(cover ? [`      cover: ${jsLiteral(cover)},`] : []),
         ...(placeholder ? ['      placeholder: true,'] : []),
-        `      load: () => import(${JSON.stringify(`@/content/blog/${file.includes('/') ? file : `${slug}/${file}`}`)}),`,
+        `      load: () => import(${jsLiteral(`@/content/blog/${file.includes('/') ? file : `${slug}/${file}`}`)}),`,
         '    },'
       )
     }
@@ -382,7 +394,7 @@ export function renderBlogIndexModule(posts) {
   lines.push(
     '/** Annotation boxes per post and image stem (content/blog/<slug>/boxes.json), in reading order. */',
     'export const BLOG_BOXES: Record<string, Record<string, readonly { id: string; l: number; t: number; w: number; h: number }[]>> = ' +
-      JSON.stringify(boxes),
+      jsLiteral(boxes),
     ''
   )
   return lines.join('\n')
