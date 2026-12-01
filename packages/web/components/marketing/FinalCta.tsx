@@ -5,7 +5,8 @@ import { STORE_ICON } from './BrowserIcons'
 import { StoreLink } from '@/components/StoreLink'
 import { AI_AVAILABILITY } from '@/lib/aiFlag'
 import { getStoreLinks } from '@/lib/storeLinks'
-import type { InstallBrowser } from '@/lib/visitorBrowser'
+import { byVisitorBrowser } from '@/components/byVisitorBrowser'
+import type { InstallBrowser } from '@/lib/installBrowser'
 
 /** The `home.finalCta` button label for each browser. */
 const INSTALL_LABEL = {
@@ -15,15 +16,31 @@ const INSTALL_LABEL = {
 } as const satisfies Record<InstallBrowser, string>
 
 interface FinalCtaProps {
-  /** The visitor's browser (`getVisitorBrowser()` on the page): the button installs for it. Defaults to Chrome. */
+  /**
+   * The browser the button installs for. Unset (prerendered pages): the visitor's browser, read in
+   * the browser after hydration (Chrome in the HTML).
+   */
   browser?: InstallBrowser
 }
 
-export function FinalCta({ browser = 'chrome' }: FinalCtaProps = {}) {
+export function FinalCta({ browser }: FinalCtaProps = {}) {
   // Server component: the links follow the deployment answering this request.
   const storeLinks = getStoreLinks()
   const t = useTranslations('home.finalCta')
-  const Icon = STORE_ICON[browser]
+
+  const installButton = (b: InstallBrowser) => {
+    const Icon = STORE_ICON[b]
+    return (
+      // Wraps instead of running off a phone screen when the label is long (another language);
+      // one line, at the usual 44px, whenever it fits.
+      <Button size="lg" className="gap-2 h-auto min-h-11 max-w-full whitespace-normal py-2 text-center" asChild>
+        <StoreLink href={storeLinks[b]}>
+          <Icon size={18} />
+          {t(INSTALL_LABEL[b])}
+        </StoreLink>
+      </Button>
+    )
+  }
 
   return (
     // id="install": where /download sends a browser that can't install the extension.
@@ -36,14 +53,7 @@ export function FinalCta({ browser = 'chrome' }: FinalCtaProps = {}) {
           {AI_AVAILABILITY.any ? t('leadAi') : t('leadNoAi')}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
-          {/* Wraps instead of running off a phone screen when the label is long (another
-              language); one line, at the usual 44px, whenever it fits. */}
-          <Button size="lg" className="gap-2 h-auto min-h-11 max-w-full whitespace-normal py-2 text-center" asChild>
-            <StoreLink href={storeLinks[browser]}>
-              <Icon size={18} />
-              {t(INSTALL_LABEL[browser])}
-            </StoreLink>
-          </Button>
+          {browser ? installButton(browser) : byVisitorBrowser(installButton)}
           <Link href="/faq" className="text-[13.5px] text-text2 hover:text-primary transition-colors">
             {t('faq')}
           </Link>

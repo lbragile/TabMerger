@@ -10,6 +10,12 @@ import { render, renderHook, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PRICING_TIERS, SUPPORTED_LOCALES, formatListPrice } from '@tabmerger/shared'
 import en from '@/messages/en'
+
+// The [locale] layout renders RootDocument, whose fonts are a compiler transform.
+vi.mock('next/font/google', () => {
+  const font = () => () => ({ variable: 'var-font', className: 'font', style: {} })
+  return { Geist: font(), Geist_Mono: font(), Noto_Sans_Arabic: font(), Noto_Sans_Hebrew: font() }
+})
 import {
   DEFAULT_LOCALE,
   LOCALES,
@@ -213,7 +219,11 @@ describe('[locale] segment', () => {
   it('answers 404 for anything that is not a routable locale', async () => {
     const { default: LocaleLayout } = await import('@/app/[locale]/layout')
     await expect(LocaleLayout({ children: null, params: Promise.resolve({ locale: 'xx' }) })).rejects.toThrow(/404/)
-    await expect(LocaleLayout({ children: 'ok', params: Promise.resolve({ locale: 'en' }) })).resolves.toBe('ok')
+    // A routable locale gets the whole document in that locale (root-layouts.test.tsx).
+    const { RootDocument } = await import('@/components/layout/RootDocument')
+    const document = await LocaleLayout({ children: 'ok', params: Promise.resolve({ locale: 'en' }) })
+    expect(document.type).toBe(RootDocument)
+    expect(document.props).toMatchObject({ locale: 'en', children: 'ok' })
   })
 
   it('pre-renders one page per routable locale', async () => {

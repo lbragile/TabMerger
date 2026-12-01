@@ -150,10 +150,47 @@ describe('single-button install CTAs follow the visitor browser', () => {
   it.each([
     [UA.firefox, "Add to Firefox — It's Free"],
     [UA.edge, "Add to Edge — It's Free"],
-    [null, "Add to Chrome — It's Free"],
-  ])('the features page header button installs for the request browser', async (ua, label) => {
-    userAgent.value = ua
+    [UA.curl, "Add to Chrome — It's Free"],
+  ])('the features page header button installs for the browser it runs in', async (ua, label) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
     const { container } = render(await FeaturesPage())
     expect(installLinkNames(container, /^Add to/)).toEqual([label])
+  })
+})
+
+// The marketing pages are prerendered, so they can't read the request's User-Agent: without a
+// `browser` prop the components render every variant on the server and show the visitor's after
+// hydration (`ForVisitorBrowser`), Chrome in the HTML.
+describe('without a browser prop, the install CTAs follow navigator.userAgent', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    [UA.firefox, ['Install for Firefox — free', 'Chrome', 'Edge']],
+    [UA.edge, ['Install for Edge — free', 'Chrome', 'Firefox']],
+    [UA.chrome, ['Install for Chrome — free', 'Firefox', 'Edge']],
+  ] as const)('Hero: %s', (ua, expected) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
+    const { container } = render(<Hero />)
+    expect(installLinkNames(container, /Chrome|Firefox|Edge/)).toEqual(expected)
+  })
+
+  it.each([
+    [UA.firefox, 'Install for Firefox — free'],
+    [UA.bot, 'Install for Chrome — free'],
+  ])('FinalCta: %s', (ua, label) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
+    const { container } = render(<FinalCta />)
+    expect(installLinkNames(container, /^Install for/)).toEqual([label])
+  })
+
+  it('the server HTML leads with Chrome whatever the visitor runs', async () => {
+    const { renderToString } = await import('react-dom/server')
+    const { IntlWrapper } = await import('./helpers/intl')
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(UA.firefox)
+    const html = renderToString(<IntlWrapper><Hero /></IntlWrapper>)
+    expect(html.indexOf('Install for Chrome')).toBeGreaterThan(-1)
+    expect(html).not.toContain('Install for Firefox')
   })
 })

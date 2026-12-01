@@ -44,6 +44,8 @@ import { PricingTeaser } from '@/components/marketing/PricingTeaser'
 import { PLAN_LOOKUP_TIMEOUT_MS, useVisitorPlan } from '@/components/pricing/useVisitorPlan'
 
 const INSTALL = 'https://store.example/tabmerger'
+/** The same listing for every browser, so the free card's link is `INSTALL` whichever is detected. */
+const INSTALL_LINKS = { chrome: INSTALL, firefox: INSTALL, edge: INSTALL }
 const fetchMock = vi.fn()
 const json = (body: unknown) => ({ ok: true, status: 200, json: async () => body })
 const signedIn = () => auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1', email: 'ab@example.test' } } } })
@@ -149,7 +151,7 @@ describe('no remount when the plan arrives', () => {
     signedIn()
     fetchMock.mockReturnValue(new Promise((r) => (answer = r)))
     const user = userEvent.setup()
-    render(<PricingTableForVisitor installHref={INSTALL} />)
+    render(<PricingTableForVisitor installLinks={INSTALL_LINKS} />)
     const proAiCard = cards().proAi
     const own = within(proAiCard).getByRole('radio', { name: 'You' })
     await user.click(own)
@@ -168,7 +170,7 @@ describe('no remount when the plan arrives', () => {
     vi.stubEnv('NEXT_PUBLIC_AI_BYOK_ENABLED', 'true')
     signedIn()
     fetchMock.mockResolvedValue(json({ signedIn: true, tier: 'pro_ai', interval: 'monthly', aiMode: 'byok', periodEnd: null }))
-    render(<PricingTableForVisitor installHref={INSTALL} />)
+    render(<PricingTableForVisitor installLinks={INSTALL_LINKS} />)
     const proAiCard = cards().proAi
     await waitFor(() => expect(within(proAiCard).getByRole('radio', { name: 'You' })).toBeChecked())
     expect(cards().proAi).toBe(proAiCard)
@@ -215,7 +217,7 @@ describe('plan lookup timeout', () => {
 describe('plan status announcement', () => {
   it('is one empty polite status region while loading and for guests', async () => {
     signedOut()
-    render(<PricingTableForVisitor installHref={INSTALL} />)
+    render(<PricingTableForVisitor installLinks={INSTALL_LINKS} />)
     const status = screen.getByRole('status')
     expect(screen.getAllByRole('status').filter((el) => el.dataset.testid === 'plan-status')).toHaveLength(1)
     expect(status).toHaveClass('sr-only')
@@ -228,7 +230,7 @@ describe('plan status announcement', () => {
   it('says the signed-in visitor\'s plan once it is known', async () => {
     signedIn()
     fetchMock.mockResolvedValue(json({ signedIn: true, tier: 'pro', interval: 'yearly', periodEnd: null }))
-    render(<PricingTableForVisitor installHref={INSTALL} />)
+    render(<PricingTableForVisitor installLinks={INSTALL_LINKS} />)
     const status = screen.getByTestId('plan-status')
     expect(status).toHaveTextContent('')
     await waitFor(() => expect(status).toHaveTextContent('Your plan: Pro'))
@@ -237,7 +239,7 @@ describe('plan status announcement', () => {
   it('names Free for a signed-in free account', async () => {
     signedIn()
     fetchMock.mockResolvedValue(json({ signedIn: true, tier: 'free', periodEnd: null }))
-    render(<PricingTableForVisitor installHref={INSTALL} />)
+    render(<PricingTableForVisitor installLinks={INSTALL_LINKS} />)
     await waitFor(() => expect(screen.getByTestId('plan-status')).toHaveTextContent('Your plan: Free'))
   })
 })

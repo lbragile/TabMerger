@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useDetectedBrowser } from '@/components/blog/BlogPostState'
+import { useDetectedBrowser } from '@/lib/hooks/useDetectedBrowser'
 import { ChromeIcon, EdgeIcon, FirefoxIcon } from '@/components/marketing/BrowserIcons'
 import { StoreLink } from '@/components/StoreLink'
 import { BROWSER_NAME } from '@/lib/blog/browsers'

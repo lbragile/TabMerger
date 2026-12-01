@@ -189,7 +189,7 @@ describe('indexable pages', () => {
 
 describe('noindex pages', () => {
   it.each([
-    ['auth pages', () => import('@/app/auth/layout')],
+    ['auth pages', () => import('@/app/(unlocalized)/auth/layout')],
     ['share pages', () => import('@/app/[locale]/(marketing)/share/layout')],
   ])('%s are noindex', async (_label, load) => {
     const { metadata } = await load()

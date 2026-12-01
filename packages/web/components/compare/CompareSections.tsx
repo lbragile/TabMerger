@@ -7,7 +7,8 @@ import { STORE_ICON } from '@/components/marketing/BrowserIcons'
 import { AI_AVAILABILITY } from '@/lib/aiFlag'
 import { getStoreLinks } from '@/lib/storeLinks'
 import { STORE_LABEL } from '@/lib/stores'
-import type { InstallBrowser } from '@/lib/visitorBrowser'
+import { byVisitorBrowser } from '@/components/byVisitorBrowser'
+import type { InstallBrowser } from '@/lib/installBrowser'
 import { COMPARE_RICH_TAGS } from './richText'
 import { COMPARISON_CHECKED_DATE, COMPARISON_CHECKED_ON, COMPARISON_DATE_FORMAT, COMPETITORS, displayUrl, type Competitor } from '@/lib/comparison'
 
@@ -80,12 +81,25 @@ const ADD_TO_LABEL = {
 
 const SWITCH_STEPS = ['export', 'save', 'open', 'import', 'other'] as const
 
-/** "Switching from OneTab?": how a OneTab export becomes groups, with the install button. */
-export function SwitchingFromOneTab({ browser }: { browser: InstallBrowser }) {
+/**
+ * "Switching from OneTab?": how a OneTab export becomes groups, with the install button for
+ * `browser`, or (unset, on the prerendered page) for the visitor's browser once the page is live.
+ */
+export function SwitchingFromOneTab({ browser }: { browser?: InstallBrowser }) {
   const t = useTranslations('compare.switching')
   const features = useTranslations('featuresPage')
   const storeLinks = getStoreLinks()
-  const BrowserIcon = STORE_ICON[browser]
+  const installButton = (b: InstallBrowser) => {
+    const BrowserIcon = STORE_ICON[b]
+    return (
+      <Button size="lg" className="mt-6 h-auto min-h-11 max-w-full gap-2 whitespace-normal py-2 text-center" asChild>
+        <StoreLink href={storeLinks[b]}>
+          <BrowserIcon size={18} />
+          {features(ADD_TO_LABEL[b])}
+        </StoreLink>
+      </Button>
+    )
+  }
   const bold = (chunks: ReactNode) => <b className="font-semibold text-foreground">{chunks}</b>
   return (
     <section
@@ -97,12 +111,7 @@ export function SwitchingFromOneTab({ browser }: { browser: InstallBrowser }) {
           {t('title')}
         </h2>
         <p className="mt-2 text-[1.0625rem] text-text2">{t('lead')}</p>
-        <Button size="lg" className="mt-6 h-auto min-h-11 max-w-full gap-2 whitespace-normal py-2 text-center" asChild>
-          <StoreLink href={storeLinks[browser]}>
-            <BrowserIcon size={18} />
-            {features(ADD_TO_LABEL[browser])}
-          </StoreLink>
-        </Button>
+        {browser ? installButton(browser) : byVisitorBrowser(installButton)}
       </div>
       <ol className="flex flex-col gap-3.5">
         {SWITCH_STEPS.map((step, i) => (

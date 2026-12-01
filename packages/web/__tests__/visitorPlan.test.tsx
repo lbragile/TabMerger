@@ -22,6 +22,8 @@ import { PricingTableForVisitor } from '@/components/pricing/PricingTableForVisi
 import { GUEST_PLAN } from '@/lib/currentPlan'
 
 const INSTALL = 'https://store.example/tabmerger'
+/** The same listing for every browser, so the free card's link is `INSTALL` whichever is detected. */
+const INSTALL_LINKS = { chrome: INSTALL, firefox: INSTALL, edge: INSTALL }
 const fetchMock = vi.fn()
 const signedIn = () => auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } })
 const signedOut = () => auth.getSession.mockResolvedValue({ data: { session: null } })
@@ -183,7 +185,7 @@ describe('PricingTable while the plan is read', () => {
 describe('PricingTableForVisitor', () => {
   it('shows the skeleton, then the guest buttons, without a request when signed out', async () => {
     signedOut()
-    render(<PricingTableForVisitor installHref={INSTALL} />)
+    render(<PricingTableForVisitor installLinks={INSTALL_LINKS} />)
     expect(within(cards().pro).getByTestId('cta-loading')).toBeInTheDocument()
     expect(await within(cards().pro).findByRole('button', { name: 'Get Pro' })).toBeInTheDocument()
     expect(screen.queryByTestId('cta-loading')).toBeNull()
@@ -194,7 +196,7 @@ describe('PricingTableForVisitor', () => {
     let answer!: (value: unknown) => void
     signedIn()
     fetchMock.mockReturnValue(new Promise((r) => (answer = r)))
-    render(<PricingTableForVisitor installHref={INSTALL} />)
+    render(<PricingTableForVisitor installLinks={INSTALL_LINKS} />)
     await act(async () => screen.getByRole('button', { name: /Yearly/ }).click())
     await act(async () => answer(json({ signedIn: true, tier: 'free', periodEnd: null })))
     expect(await within(cards().pro).findByRole('button', { name: 'Upgrade to Pro' })).toBeInTheDocument()
@@ -213,7 +215,7 @@ describe('PricingTableForVisitor', () => {
         pendingChange: { plan: { tierKey: 'pro', interval: 'monthly', aiMode: null }, effectiveAt: '2026-11-27T00:30:00.000Z' },
       })
     )
-    render(<PricingTableForVisitor installHref={INSTALL} />)
+    render(<PricingTableForVisitor installLinks={INSTALL_LINKS} />)
     expect(await within(cards().pro).findByTestId('cta-scheduled')).toHaveTextContent('Starts November 27, 2026')
   })
 
@@ -222,7 +224,7 @@ describe('PricingTableForVisitor', () => {
     vi.stubEnv('NEXT_PUBLIC_AI_BYOK_ENABLED', 'true')
     signedIn()
     fetchMock.mockResolvedValue(json({ signedIn: true, tier: 'pro_ai', interval: 'monthly', aiMode: 'byok', periodEnd: null }))
-    render(<PricingTableForVisitor installHref={INSTALL} />)
+    render(<PricingTableForVisitor installLinks={INSTALL_LINKS} />)
     await waitFor(() => expect(screen.queryByTestId('cta-loading')).toBeNull())
     const proAi = cards().proAi
     expect(within(proAi).getByRole('radio', { name: 'You' })).toBeChecked()

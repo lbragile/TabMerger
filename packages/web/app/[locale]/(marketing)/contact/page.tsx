@@ -41,18 +41,25 @@ const TOPIC_TO_SUBJECT: Record<string, (typeof SUBJECT_OPTIONS)[number]['value']
   feedback: 'Feedback and ideas',
 }
 
+/**
+ * The page is prerendered, so the query string is only known in the browser: the HTML holds the
+ * form with no subject chosen (the Suspense fallback), and once the page is live the same form
+ * takes `?topic=` into account.
+ */
 export default function ContactPage() {
   return (
-    <Suspense fallback={null}>
-      <ContactForm />
+    <Suspense fallback={<ContactForm topic={null} />}>
+      <ContactFormForQuery />
     </Suspense>
   )
 }
 
-function ContactForm() {
-  const searchParams = useSearchParams()
+function ContactFormForQuery() {
+  return <ContactForm topic={useSearchParams().get('topic')} />
+}
+
+function ContactForm({ topic }: { topic: string | null }) {
   const t = useTranslations('contact')
-  const topic = searchParams.get('topic')
   // Own keys only, so a topic named after a built-in object property selects nothing.
   const preselectedSubject =
     topic && Object.prototype.hasOwnProperty.call(TOPIC_TO_SUBJECT, topic) ? TOPIC_TO_SUBJECT[topic] : undefined

@@ -17,7 +17,7 @@ const BROWSER_LABELS = {
 
 interface InstallButtonsProps {
   /**
-   * The visitor's browser (`getVisitorBrowser()` on the page): its button comes first, filled;
+   * The browser whose button comes first, filled (a dynamic page passes `getVisitorBrowser()`);
    * the others follow as outlines. All three always show. Defaults to Chrome.
    */
   browser?: InstallBrowser

@@ -2,6 +2,8 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import type { CurrentPlan } from '@/lib/currentPlan'
+import { useDetectedBrowser } from '@/lib/hooks/useDetectedBrowser'
+import type { StoreLinks } from '@/lib/storeLinks'
 import { formatDate } from '@/lib/utils'
 import { PricingTable } from './PricingTable'
 import { useTierName } from './tierFeatures'
@@ -19,8 +21,11 @@ const PLAN_DATE_TIME_ZONE = 'UTC'
  * known, the paid cards' buttons are same-size skeletons and the badges show as for a guest.
  * Guests and free accounts both come back as `free`; `signedIn` tells them apart.
  */
-export function PricingTableForVisitor({ installHref }: { installHref: string }) {
+export function PricingTableForVisitor({ installLinks }: { installLinks: StoreLinks }) {
   const plan = useVisitorPlan({ withPendingChange: true })
+  // The free plan installs for the visitor's browser: Chrome in the prerendered HTML, the
+  // visitor's own after hydration. `installLinks` follow the deployment (`getStoreLinks()`).
+  const installHref = installLinks[useDetectedBrowser()]
   return (
     <>
       <PlanStatus plan={plan} />

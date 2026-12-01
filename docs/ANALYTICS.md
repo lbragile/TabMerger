@@ -32,8 +32,8 @@ A stored Accept or Reject (`tm_consent`, one year) always wins over the region a
 **How the browser learns its region.** `proxy.ts` reads Vercel's `x-vercel-ip-country` and
 `x-vercel-ip-country-region` headers on every page request and sets `tm_consent_region`
 (`optin`/`optout`, one day, not HttpOnly, Secure on https) when it is missing or different. It is
-never set on `/api/*`, `/_next/*`, files or metadata routes. Pages stay static: the root layout
-never reads the cookie; the banner and the loaders read it in the browser. GPC is read in the
+never set on `/api/*`, `/_next/*`, files or metadata routes. Pages stay static: the root layouts
+never read the cookie; the banner and the loaders read it in the browser. GPC is read in the
 browser only (`navigator.globalPrivacyControl`); browsers that send the `Sec-GPC: 1` header also
 expose it there, and nothing tracks before that check runs.
 

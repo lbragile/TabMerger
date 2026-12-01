@@ -18,7 +18,7 @@ const HAVE_FUTURE_DATA = 3
 // its height is known before the poster or any video byte arrives: no layout shift.
 //
 // The poster is two <img>s (see PosterImages), one per theme, shown by the `.dark` class that
-// the inline script in app/layout.tsx sets before first paint, so the first paint is right.
+// the inline script in components/layout/RootDocument.tsx sets before first paint, so the first paint is right.
 const BOX_CLASS_NAME = 'relative mx-auto w-full max-w-[45rem] aspect-video overflow-hidden rounded-xl shadow-2xl bg-muted'
 
 // What is behind the overlay is a video frame, not the page, so theme tokens say nothing

@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { ShareBundleContent } from '@/components/ShareBundleContent'
 import { StoreLink } from '@/components/StoreLink'
 import { getStoreLinks } from '@/lib/storeLinks'
-import { getVisitorBrowser } from '@/lib/visitorBrowser'
+import { byVisitorBrowser } from '@/components/byVisitorBrowser'
 
 // ponytail: static fixture, no Supabase call — this route must always work for marketing links
 const DEMO_BUNDLE = {
@@ -46,10 +46,10 @@ const DEMO_BUNDLE = {
 }
 
 export default async function ShareDemoPage() {
-  // Server component: the links follow the deployment answering this request, and "Install
-  // free" installs for the visitor's browser.
+  // Server component: the links follow the deployment it was built for, and "Install free"
+  // installs for the visitor's browser, picked after hydration (Chrome in the prerendered HTML).
   const storeLinks = getStoreLinks()
-  const [t, browser] = await Promise.all([getTranslations('share'), getVisitorBrowser()])
+  const t = await getTranslations('share')
 
   return (
     <main className="max-w-3xl mx-auto px-4 py-14">
@@ -68,12 +68,14 @@ export default async function ShareDemoPage() {
           <p className="font-semibold text-[14.5px] mb-0.5">{t('ctaTitle')}</p>
           <p className="text-[13px] text-text2">{t('ctaBody')}</p>
         </div>
-        <StoreLink
-          href={storeLinks[browser]}
-          className="shrink-0 h-9 px-4 rounded-md bg-primary text-primary-foreground text-[13.5px] font-medium hover:bg-primary/90 transition-colors inline-flex items-center justify-center"
-        >
-          {t('installFree')}
-        </StoreLink>
+        {byVisitorBrowser((browser) => (
+          <StoreLink
+            href={storeLinks[browser]}
+            className="shrink-0 h-9 px-4 rounded-md bg-primary text-primary-foreground text-[13.5px] font-medium hover:bg-primary/90 transition-colors inline-flex items-center justify-center"
+          >
+            {t('installFree')}
+          </StoreLink>
+        ))}
       </div>
     </main>
   )

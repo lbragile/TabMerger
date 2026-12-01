@@ -6,7 +6,6 @@ import { Link } from '@/i18n/navigation'
 import { PricingTableForVisitor } from '@/components/pricing/PricingTableForVisitor'
 import { CheckoutCanceledTracker } from '@/components/pricing/CheckoutCanceledTracker'
 import { getStoreLinks } from '@/lib/storeLinks'
-import { getVisitorBrowser } from '@/lib/visitorBrowser'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { PageBreadcrumbJsonLd } from '@/components/seo/PageBreadcrumbJsonLd'
 
@@ -44,8 +43,8 @@ export default async function PricingPage() {
             {t('lead')}
           </p>
         </div>
-        {/* The visitor's plan is read in the browser: this page reads no session on the server. */}
-        <PricingTableForVisitor installHref={getStoreLinks()[await getVisitorBrowser()]} />
+        {/* The visitor's plan and browser are read in the browser: the page is prerendered. */}
+        <PricingTableForVisitor installLinks={getStoreLinks()} />
       </div>
       <p className="text-center text-sm text-text2 mt-14">
         {t.rich('moreQuestions', {

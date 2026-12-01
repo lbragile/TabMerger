@@ -5,12 +5,14 @@ interface BlogPageProps {
 }
 
 /**
- * Rendered per request, like every other page: the root layout reads the locale from a request
- * header (`getLocale()`), and a page Next prerendered from an empty `generateStaticParams` list
- * (no page 2 at build time) then fails with DYNAMIC_SERVER_USAGE for every `n` it renders on
- * demand, including the 404s and the page-1 redirect (`__tests__/on-demand-routes.test.ts`).
+ * No page is listed at build time: each one is rendered on its first visit and then cached like
+ * the rest of the blog (revalidated hourly by the blog layout). The page count grows as scheduled
+ * posts go live, so unlisted numbers must stay allowed (`dynamicParams` is left on); a number past
+ * the end is a cached 404 and `1` a cached redirect.
  */
-export const dynamic = 'force-dynamic'
+export function generateStaticParams() {
+  return []
+}
 
 export async function generateMetadata({ params }: BlogPageProps) {
   const { locale, n } = await params

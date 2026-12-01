@@ -452,6 +452,10 @@ export const config = {
     // the self-distributed Firefox beta .xpi/updates.json — it's public, unauthenticated, and
     // not one of the app's routes, so it should skip the Supabase session refresh entirely
     // rather than pay that cost (and risk of ever redirecting it) on every install/update check.
-    '/((?!_next/static|_next/image|favicon.ico|firefox-beta/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    // Also skipped, because the proxy only ever passes them through untouched and each skipped
+    // request is one invocation less: images and videos in public/ (a video plays through many
+    // range requests) and Sentry's tunnel route (`/sentry-tunnel`, a rewrite to Sentry's ingest
+    // for every error and replay envelope the browser sends).
+    '/((?!_next/static|_next/image|favicon.ico|firefox-beta/|sentry-tunnel$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|webm)$).*)',
   ],
 }

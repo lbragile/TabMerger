@@ -1,5 +1,6 @@
 /**
- * Tests for the 404 page (app/not-found.tsx) and the error.tsx boundaries (root, marketing and
+ * Tests for the 404 page (components/errors/NotFoundPage.tsx, used by app/global-not-found.tsx and
+ * each root layout's not-found.tsx) and the error.tsx boundaries (both root layouts, marketing and
  * the signed-in app), which share components/errors/*.
  */
 import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react'
@@ -19,8 +20,11 @@ vi.mock('@/components/layout/Footer', () => ({
   Footer: () => <footer data-testid="footer" />,
 }))
 
-import NotFound, { generateMetadata as notFoundMetadataFor } from '@/app/not-found'
-import RootError from '@/app/error'
+import { NotFoundPage as NotFound, notFoundMetadata as notFoundMetadataFor } from '@/components/errors/NotFoundPage'
+import LocaleNotFound, { generateMetadata as localeNotFoundMetadata } from '@/app/[locale]/not-found'
+import UnlocalizedNotFound, { generateMetadata as unlocalizedNotFoundMetadata } from '@/app/(unlocalized)/not-found'
+import RootError from '@/app/[locale]/error'
+import UnlocalizedRootError from '@/app/(unlocalized)/error'
 import MarketingError from '@/app/[locale]/(marketing)/error'
 import AppError from '@/app/[locale]/(app)/error'
 import { ReferenceId } from '@/components/errors/ReferenceId'
@@ -66,11 +70,19 @@ describe('not-found page', () => {
     // A page-level robots would be a second <meta name="robots"> next to Next's own.
     expect(notFoundMetadata.robots).toBeUndefined()
   })
+
+  it('is what both root layouts show for a notFound() call', () => {
+    expect(LocaleNotFound).toBe(NotFound)
+    expect(UnlocalizedNotFound).toBe(NotFound)
+    expect(localeNotFoundMetadata).toBe(notFoundMetadataFor)
+    expect(unlocalizedNotFoundMetadata).toBe(notFoundMetadataFor)
+  })
 })
 
 describe('error boundaries', () => {
   it.each([
     ['root', RootError],
+    ['unlocalized root', UnlocalizedRootError],
     ['marketing', MarketingError],
     ['app', AppError],
   ] as const)('%s boundary: reports to Sentry and calls retry on "Try again"', async (_name, Boundary) => {
