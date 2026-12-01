@@ -5,7 +5,7 @@ import { getStoreLinks } from '@/lib/storeLinks'
 import type { InstallBrowser } from '@/lib/visitorBrowser'
 
 interface ShareInstallCtaProps {
-  /** The visitor's browser (`getVisitorBrowser()` on the page): the button installs for it. Defaults to Chrome. */
+  /** The browser the button installs for (`getVisitorBrowser()` on the dynamic share page). Defaults to Chrome. */
   browser?: InstallBrowser
 }
 

@@ -8,7 +8,6 @@ import { FinalCta } from '@/components/marketing/FinalCta'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { useTranslations } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
-import { getVisitorBrowser } from '@/lib/visitorBrowser'
 import { homeJsonLd, pageMetadata } from '@/lib/seo'
 
 // Absolute: the root layout's title template would otherwise append the brand a second time.
@@ -23,14 +22,15 @@ function HomeJsonLd() {
   return <JsonLd data={homeJsonLd(t('siteDescription'))} />
 }
 
-export default async function HomePage() {
-  // Server side, so the first HTML already leads with the visitor's browser (no reorder flash).
-  const browser = await getVisitorBrowser()
-
+/**
+ * The home page, prerendered per locale. The install buttons lead with Chrome in the HTML and
+ * switch to the visitor's browser after hydration (they are the same height, so nothing shifts).
+ */
+export default function HomePage() {
   return (
     <>
       <HomeJsonLd />
-      <Hero browser={browser} />
+      <Hero />
       {/* The reviews wait on three stores. Without this boundary the whole page waits with
           them; with it the page is sent at once and the section follows in the same
           response, a placeholder of the same size holding its place until then. */}
@@ -40,7 +40,7 @@ export default async function HomePage() {
       <Features />
       {/* The teaser's badge follows the signed-in plan, read in the browser. */}
       <PricingTeaserForVisitor />
-      <FinalCta browser={browser} />
+      <FinalCta />
     </>
   )
 }

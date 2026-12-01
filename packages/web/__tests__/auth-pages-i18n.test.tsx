@@ -1,5 +1,5 @@
 /**
- * The auth pages (app/auth/*) read every word from the `auth` namespace: rendered with a
+ * The auth pages (app/(unlocalized)/auth/*) read every word from the `auth` namespace: rendered with a
  * different catalog (the pseudo-locale, an accented copy of English), no English literal is left.
  * Also checks the `auth` namespace reaches Client Components and the privacy link is locale-aware.
  */
@@ -36,10 +36,10 @@ vi.mock('@/lib/supabase/client', () => ({
   }),
 }))
 
-import SignInPage from '@/app/auth/sign-in/page'
-import SignUpPage from '@/app/auth/sign-up/page'
-import ForgotPasswordPage from '@/app/auth/forgot-password/page'
-import ResetPasswordPage from '@/app/auth/reset-password/page'
+import SignInPage from '@/app/(unlocalized)/auth/sign-in/page'
+import SignUpPage from '@/app/(unlocalized)/auth/sign-up/page'
+import ForgotPasswordPage from '@/app/(unlocalized)/auth/forgot-password/page'
+import ResetPasswordPage from '@/app/(unlocalized)/auth/reset-password/page'
 
 const pseudo = pseudoLocalize(en)
 const auth = pseudo.auth

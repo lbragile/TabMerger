@@ -5,9 +5,13 @@ import HomePage from '@/app/[locale]/(marketing)/page'
 import { ReviewsStrip } from '@/components/marketing/ReviewsStrip'
 import { ReviewsStripSkeleton } from '@/components/marketing/ReviewsStripSkeleton'
 
-const userAgent = vi.hoisted(() => ({ value: null as string | null }))
+// The page is prerendered: reading the request's headers would render it per request.
+const headersRead = vi.hoisted(() => vi.fn())
 vi.mock('next/headers', () => ({
-  headers: async () => new Headers(userAgent.value ? { 'user-agent': userAgent.value } : {}),
+  headers: async () => {
+    headersRead()
+    return new Headers()
+  },
 }))
 vi.mock('@/components/marketing/Hero', () => ({
   Hero: ({ browser }: { browser?: string }) => <div data-browser={browser}>hero</div>,
@@ -89,16 +93,10 @@ describe('HomePage', () => {
   })
 
   describe('visitor browser', () => {
-    it.each([
-      ['Firefox', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:131.0) Gecko/20100101 Firefox/131.0', 'firefox'],
-      ['Edge', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0', 'edge'],
-      ['Chrome', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36', 'chrome'],
-      ['no User-Agent', null, 'chrome'],
-    ])('passes the browser detected from the request (%s) to the hero', async (_label, ua, expected) => {
-      userAgent.value = ua
+    it('reads no request header: the hero and the final CTA pick the browser after hydration', async () => {
       render(await HomePage())
-      expect(screen.getByText('hero')).toHaveAttribute('data-browser', expected)
-      userAgent.value = null
+      expect(headersRead).not.toHaveBeenCalled()
+      expect(screen.getByText('hero')).not.toHaveAttribute('data-browser')
     })
   })
 })

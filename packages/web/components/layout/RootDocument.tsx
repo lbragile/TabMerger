@@ -1,36 +1,30 @@
 import type { Metadata } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
-import { getLocale, getMessages } from 'next-intl/server'
+import { getMessages } from 'next-intl/server'
 import { ThemeProvider } from '@/components/theme-provider'
 import { AppToaster } from '@/components/AppToaster'
 import { PostHogProvider } from '@/components/posthog-provider'
 import { DeferredOnLoad } from '@/components/DeferredOnLoad'
 import { CookieConsentBanner } from '@/components/consent/CookieConsentBanner'
 import { ConsentedGoogleAnalytics } from '@/components/consent/ConsentedGoogleAnalytics'
+import { LocaleDirectionProvider } from '@/components/DirectionProvider'
 import { cn, getMetadataBase } from '@/lib/utils'
 import { siteMetadata } from '@/lib/seo'
-import { clientMessages, type Messages } from '@/i18n/messages'
-import { DEFAULT_LOCALE, isAppLocale, localeDirection, type AppLocale } from '@/i18n/locales'
 import { noFlashThemeScript } from '@/lib/themeScript'
 import { geistMono, geistSans, scriptFontClass } from '@/lib/fonts'
-import { LocaleDirectionProvider } from '@/components/DirectionProvider'
-import './globals.css'
+import { clientMessages, type Messages } from '@/i18n/messages'
+import { localeDirection, type AppLocale } from '@/i18n/locales'
+import '@/app/globals.css'
 
 /**
- * The request's locale: the `[locale]` segment for the translated site (the proxy passes it in a
- * request header), the default locale for routes outside it (`/auth/*`, the root 404).
+ * Site-wide metadata every root layout (and the global 404) starts from: the metadata base, the
+ * locale's title template and fallback cards (`siteMetadata`), and the Search Console
+ * verification. Pages that are indexed set their own cards through `pageMetadata()`.
  */
-async function requestLocale(): Promise<AppLocale> {
-  const locale = await getLocale()
-  return isAppLocale(locale) ? locale : DEFAULT_LOCALE
-}
-
-// Fallback cards for pages that set none (the signed-in app, auth, 404). Indexable pages set
-// their own through `pageMetadata()` (lib/seo.ts).
-export async function generateMetadata(): Promise<Metadata> {
+export async function rootMetadata(locale: AppLocale): Promise<Metadata> {
   return {
     metadataBase: getMetadataBase(),
-    ...(await siteMetadata(await requestLocale())),
+    ...(await siteMetadata(locale)),
     verification: {
       google: 'OW3tfEcFL_xiCb5p0XfnF7B1BILkp-gkxDuNg4XZFK8',
     },
@@ -38,20 +32,23 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * `lang` and `dir` follow the active locale, and so do Radix's direction (DirectionProvider) and,
- * for Arabic, Hebrew and Persian, the script font (lib/fonts.ts). Client Components get
- * their namespaces of its catalog.
+ * The `<html>` document shared by the site's root layouts: `app/[locale]/layout.tsx` (the
+ * translated site, prerendered per locale), `app/(unlocalized)/layout.tsx` (`/auth/*`, whose
+ * locale is negotiated per request) and `app/global-not-found.tsx` (URLs that match no page).
+ *
+ * `lang` and `dir` follow `locale`, and so do Radix's direction (DirectionProvider) and, for
+ * Arabic, Hebrew and Persian, the script font (lib/fonts.ts). Client Components get their
+ * namespaces of the locale's catalog. Reads nothing from the request itself: the caller passes the
+ * locale, so a page whose locale comes from its URL stays static.
  */
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  const locale = await requestLocale()
+export async function RootDocument({ locale, children }: { locale: AppLocale; children: React.ReactNode }) {
   const messages = (await getMessages({ locale })) as Messages
 
   return (
     <html lang={locale} dir={localeDirection(locale)} suppressHydrationWarning>
+      {/* The rule only recognises root layouts by their app/ path; this is their App Router
+          document, where `next/head` (Pages Router) doesn't apply. */}
+      {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
         <script dangerouslySetInnerHTML={{ __html: noFlashThemeScript }} />
       </head>

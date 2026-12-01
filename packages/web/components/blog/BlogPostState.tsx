@@ -1,8 +1,9 @@
 'use client'
 
-import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { detectInstallBrowser, type InstallBrowser } from '@/lib/installBrowser'
+import type { InstallBrowser } from '@/lib/installBrowser'
+import { useDetectedBrowser } from '@/lib/hooks/useDetectedBrowser'
 import { useTheme } from '@/components/theme-provider'
 import { mediaMatches } from '@/lib/blog/media'
 
@@ -12,8 +13,8 @@ import { mediaMatches } from '@/lib/blog/media'
  *
  * The page is rendered without reading request headers (so it can be cached), so the server HTML
  * assumes Chrome. The reader's own browser is read from `navigator.userAgent` after hydration,
- * through `useSyncExternalStore` (server snapshot: Chrome), with the same rule as the install
- * buttons elsewhere (`detectInstallBrowser`). A click on the switcher overrides it.
+ * through `useDetectedBrowser` (server snapshot: Chrome), like the install buttons elsewhere. A
+ * click on the switcher overrides it.
  */
 
 type ScreenshotTheme = 'light' | 'dark'
@@ -38,15 +39,6 @@ interface BlogPostState {
 }
 
 const BlogPostContext = createContext<BlogPostState | null>(null)
-
-const subscribeNever = () => () => {}
-const readBrowser = () => detectInstallBrowser(navigator.userAgent)
-const serverBrowser = (): InstallBrowser => 'chrome'
-
-/** The reader's browser after hydration, Chrome before (and on the server). */
-export function useDetectedBrowser(): InstallBrowser {
-  return useSyncExternalStore(subscribeNever, readBrowser, serverBrowser)
-}
 
 /**
  * Runs a state update inside a View Transition (a short cross-fade, timed in blog.css) when the

@@ -4,7 +4,8 @@ import { ChromeIcon, FirefoxIcon, EdgeIcon } from './BrowserIcons'
 import { DemoSection } from './DemoSection'
 import { StoreLink } from '@/components/StoreLink'
 import { getStoreLinks } from '@/lib/storeLinks'
-import { orderInstallBrowsers, type InstallBrowser } from '@/lib/visitorBrowser'
+import { byVisitorBrowser } from '@/components/byVisitorBrowser'
+import { orderInstallBrowsers, type InstallBrowser } from '@/lib/installBrowser'
 
 /** Each browser's icon and its `home.hero` message keys: the large-button label and the short name. */
 const BROWSER_LABELS = {
@@ -15,16 +16,43 @@ const BROWSER_LABELS = {
 
 interface HeroProps {
   /**
-   * The visitor's browser (`getVisitorBrowser()` on the page): it gets the large primary
-   * button, the others the small outline ones. All three always show. Defaults to Chrome.
+   * The browser that gets the large primary button, the others the small outline ones; all three
+   * always show. Unset (the home page, which is prerendered): the visitor's browser, read in the
+   * browser after hydration (Chrome in the HTML).
    */
   browser?: InstallBrowser
 }
 
-export function Hero({ browser = 'chrome' }: HeroProps = {}) {
+export function Hero({ browser }: HeroProps = {}) {
   // Server component: the links follow the deployment answering this request.
   const storeLinks = getStoreLinks()
   const t = useTranslations('home.hero')
+
+  /** The three install buttons with `primary` first and large, the others small outlines. */
+  const installRow = (primary: InstallBrowser) => (
+    <div className="flex flex-wrap items-center gap-2 mb-2.5">
+      {orderInstallBrowsers(primary).map((b, i) => {
+        const { Icon, install, name } = BROWSER_LABELS[b]
+        return i === 0 ? (
+          // Wraps instead of running off a phone screen when the label is long (another
+          // language); one line, at the usual 44px, whenever it fits.
+          <Button key={b} size="lg" className="gap-2 h-auto min-h-11 max-w-full whitespace-normal py-2 text-center" asChild>
+            <StoreLink href={storeLinks[b]}>
+              <Icon size={18} />
+              {t(install)}
+            </StoreLink>
+          </Button>
+        ) : (
+          <Button key={b} size="sm" variant="outline" className="gap-1.5" asChild>
+            <StoreLink href={storeLinks[b]}>
+              <Icon size={15} />
+              {t(name)}
+            </StoreLink>
+          </Button>
+        )
+      })}
+    </div>
+  )
 
   return (
     <section className="py-14 px-8 bg-background">
@@ -49,28 +77,7 @@ export function Hero({ browser = 'chrome' }: HeroProps = {}) {
             </p>
 
             {/* CTA row: the visitor's browser first */}
-            <div className="flex flex-wrap items-center gap-2 mb-2.5">
-              {orderInstallBrowsers(browser).map((b, i) => {
-                const { Icon, install, name } = BROWSER_LABELS[b]
-                return i === 0 ? (
-                  // Wraps instead of running off a phone screen when the label is long (another
-                  // language); one line, at the usual 44px, whenever it fits.
-                  <Button key={b} size="lg" className="gap-2 h-auto min-h-11 max-w-full whitespace-normal py-2 text-center" asChild>
-                    <StoreLink href={storeLinks[b]}>
-                      <Icon size={18} />
-                      {t(install)}
-                    </StoreLink>
-                  </Button>
-                ) : (
-                  <Button key={b} size="sm" variant="outline" className="gap-1.5" asChild>
-                    <StoreLink href={storeLinks[b]}>
-                      <Icon size={15} />
-                      {t(name)}
-                    </StoreLink>
-                  </Button>
-                )
-              })}
-            </div>
+            {browser ? installRow(browser) : byVisitorBrowser(installRow)}
 
             <p className="text-xs text-muted-foreground">{t('note')}</p>
           </div>

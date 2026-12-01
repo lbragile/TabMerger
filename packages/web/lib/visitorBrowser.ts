@@ -9,9 +9,10 @@ export type { InstallBrowser } from '@/lib/installBrowser'
 /**
  * The visitor's browser, from this request's User-Agent header.
  *
- * Server only. Reading the header makes the calling route render per request; call it from a
- * page and pass the result to the install components as a prop, so they stay plain (testable)
- * server components and the server HTML already has the right order (no flash on hydration).
+ * Server only, and only for pages that render per request anyway (the dashboard, a share link):
+ * reading the header makes the calling route dynamic. Prerendered pages leave the install
+ * components' `browser` prop unset instead, and they pick the visitor's browser after hydration
+ * (`byVisitorBrowser`, `useDetectedBrowser`).
  */
 export async function getVisitorBrowser(): Promise<InstallBrowser> {
   const requestHeaders = await headers()

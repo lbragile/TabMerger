@@ -9,7 +9,8 @@ import { getStoreLinks } from '@/lib/storeLinks'
 import { STORE_ICON } from '@/components/marketing/BrowserIcons'
 import { StoreLink } from '@/components/StoreLink'
 import { PageBreadcrumbJsonLd } from '@/components/seo/PageBreadcrumbJsonLd'
-import { getVisitorBrowser, type InstallBrowser } from '@/lib/visitorBrowser'
+import { byVisitorBrowser } from '@/components/byVisitorBrowser'
+import type { InstallBrowser } from '@/lib/installBrowser'
 import {
   Layers,
   Search,
@@ -103,17 +104,26 @@ const ADD_TO_LABEL = {
 } as const satisfies Record<InstallBrowser, string>
 
 export default async function FeaturesPage() {
-  // Server component: the links follow the deployment answering this request, and the button
-  // installs for the visitor's browser (read here so the first HTML is already right). Async, so
-  // the translations come from `getTranslations` (hooks can't run in an async component).
+  // Server component: the links follow the deployment it was built for. The header button
+  // installs for the visitor's browser, picked after hydration (Chrome in the prerendered HTML).
+  // Async, so the translations come from `getTranslations` (hooks can't run in an async component).
   const storeLinks = getStoreLinks()
-  const [t, common, nav, browser] = await Promise.all([
+  const [t, common, nav] = await Promise.all([
     getTranslations('featuresPage'),
     getTranslations('common'),
     getTranslations('nav'),
-    getVisitorBrowser(),
   ])
-  const BrowserIcon = STORE_ICON[browser]
+  const addToButton = (browser: InstallBrowser) => {
+    const BrowserIcon = STORE_ICON[browser]
+    return (
+      <Button size="lg" className="gap-2 h-auto min-h-11 max-w-full whitespace-normal py-2 text-center" asChild>
+        <StoreLink href={storeLinks[browser]}>
+          <BrowserIcon size={18} />
+          {t(ADD_TO_LABEL[browser])}
+        </StoreLink>
+      </Button>
+    )
+  }
   // Feature keys come from the list above (a test renders every one). Messages without a
   // `{count}` (or without the named `values`) ignore them.
   const featureText = (path: string, count = 0, values: Record<string, number> = {}) =>
@@ -134,12 +144,7 @@ export default async function FeaturesPage() {
           <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
             {/* Both wrap instead of running off a phone screen when a label is long (another
                 language); one line, at the usual 44px, whenever it fits. */}
-            <Button size="lg" className="gap-2 h-auto min-h-11 max-w-full whitespace-normal py-2 text-center" asChild>
-              <StoreLink href={storeLinks[browser]}>
-                <BrowserIcon size={18} />
-                {t(ADD_TO_LABEL[browser])}
-              </StoreLink>
-            </Button>
+            {byVisitorBrowser(addToButton)}
             <Button variant="outline" size="lg" className="gap-2 h-auto min-h-11 max-w-full whitespace-normal py-2 text-center" asChild>
               <Link href="/pricing">
                 {t('seePricing')}

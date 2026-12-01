@@ -18,7 +18,7 @@ vi.mock('@/lib/supabase/client', () => ({
   }),
 }))
 
-import SignUpPage from '@/app/auth/sign-up/page'
+import SignUpPage from '@/app/(unlocalized)/auth/sign-up/page'
 
 beforeEach(() => {
   vi.clearAllMocks()

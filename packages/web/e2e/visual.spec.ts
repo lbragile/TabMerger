@@ -13,7 +13,7 @@ import { test, expect, type Page } from '@playwright/test'
  */
 
 // theme-provider.tsx reads localStorage('theme') synchronously in a head
-// script (see app/layout.tsx) before React hydrates, so seeding it via
+// script (see components/layout/RootDocument.tsx) before React hydrates, so seeding it via
 // addInitScript (registered before the first goto) avoids a flash of the
 // wrong theme in the screenshot.
 async function setTheme(page: Page, theme: 'light' | 'dark') {

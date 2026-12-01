@@ -173,9 +173,8 @@ export function parseChangelog(raw: string): ChangeEntry[] {
   return entries.filter((entry) => !PRERELEASE_RE.test(entry.version) && entry.changes.length > 0)
 }
 
-// Module-scope memo: the /changelog route is dynamic (server-rendered per request: the shared
-// marketing layout's Navbar calls the async Supabase server client), so without this every
-// request would re-parse the whole changelog. The text is fixed for the life of a deployment, so
+// Module-scope memo: /changelog is prerendered per locale and regenerated when it revalidates, so
+// without this each of those renders would re-parse the whole changelog. The text is fixed for the life of a deployment, so
 // caching it for the instance's lifetime can't go stale.
 let cachedEntries: ChangeEntry[] | undefined
 

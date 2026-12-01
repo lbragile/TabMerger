@@ -1,44 +1,54 @@
 ---
 name: static-pages-locale-root-404
-description: Why every page in this app is dynamic (root layout's getLocale reads a header), why moving <html> into app/[locale]/layout.tsx with next/root-params makes pages static but breaks 404 SSR in Next 16.4, and the next-intl requestLocale getter trap
+description: How the public pages are prerendered (<html> in app/[locale]/layout.tsx + next/root-params), the (unlocalized) second root layout, global-not-found for unmatched URLs, which 404s still SSR as Next's empty error shell, and the traps (root og image, requestLocale getter, heredoc backslashes)
 metadata:
   type: reference
 ---
 
-Measured on Next 16.4.4 + next-intl 4.14.9 (Turbopack, standalone builds in Docker), 2026-11.
+Measured on Next 16.4.6 + next-intl 4.14.9 (Turbopack, `next build` + `next start` in the
+worktree), 2026-11.
 
-- **Why everything is ƒ:** `app/layout.tsx` owns `<html lang dir>` for both the localized site and
-  the unprefixed `/auth/*` pages, and calls `getLocale()`. Under a root layout above `[locale]`,
-  `setRequestLocale` in `app/[locale]/layout.tsx` runs too late, so next-intl reads the
-  `X-NEXT-INTL-LOCALE` request header (`headers()`), which makes *every* page dynamic. Removing
-  the Navbar's session read alone changes nothing in the route table.
-- **What does make pages static:** `<html>` in `app/[locale]/layout.tsx` (the root layout, no
-  `app/layout.tsx`) and `i18n/request.ts` reading `locale()` from `next/root-params` (stable in
-  16.4; it only exists when the root layout is inside `[locale]`). faq/privacy/terms/changelog/
-  contact and the auth pages then build as ● per locale, with ISR `s-maxage=3600` from the
-  Navbar's revalidated GitHub fetch.
-- **Blocker: 404s stop server-rendering.** With `<html>` anywhere but a top-level
-  `app/layout.tsx`, every 404 (unknown path via a `[...rest]` catch-all, `notFound()` in a page,
-  `/api/unknown`) is sent as Next's empty `<html id="__next_error__">` shell: status 404 and the
-  title are right, but no `lang`, and the content only appears after hydration (it is in the RSC
-  payload). Reproduced with a minimal inline-`<html>` `[locale]` layout, with and without
-  `experimental.globalNotFound` + `app/global-not-found.tsx`, with next-intl's documented
-  pass-through `app/layout.tsx`, and with the not-found boundary in a nested route group. Nothing
-  is logged, even in `next dev` (an HTTP-fallback error escaping during SSR is silenced). The
-  base layout (html in `app/layout.tsx`) renders 404s fully. Decision: pages stay dynamic until
-  this changes; re-test on a newer Next before reattempting.
+- **Shape that prerenders:** no `app/layout.tsx`. `app/[locale]/layout.tsx` is the root layout
+  and renders `components/layout/RootDocument.tsx` with `params.locale`; `i18n/request.ts` reads
+  `locale()` from `next/root-params` first. `app/(unlocalized)/layout.tsx` is a second root layout
+  (same RootDocument) for `/auth/*` and `/sentry-test`, locale negotiated per request. Route table
+  went from ○8/●0/ƒ56 to ○8/●16/ƒ40 (1062 prerendered HTML pages). `setRequestLocale` is no longer
+  needed anywhere.
+- **404s:** with `<html>` below `app/`, unmatched URLs need `experimental.globalNotFound` +
+  `app/global-not-found.tsx` (full document; dynamic, so it can read the proxy's locale header and
+  answer `/es/nope` in Spanish). `notFound()` thrown inside a page renders the root layout's
+  `not-found.tsx` only after hydration: the SSR HTML is Next's `<html id="__next_error__">` shell
+  (React SSR has no error boundaries). That was **already true with `<html>` in `app/layout.tsx`**
+  (unknown share slug, blog page past the end), so it is not a regression; a page with
+  `dynamicParams = false` (blog posts) now gets the full global 404 instead. Each root layout needs
+  its own `not-found.tsx` and `error.tsx` (`app/error.tsx` above two root layouts would render
+  outside `<html>`).
+- **Root og/twitter image trap:** `app/opengraph-image.png` is merged into the `app/` segment's
+  metadata, and a child root layout's `openGraph`/`twitter` object replaces it whole, so every page
+  without its own images lost them. `siteMetadata()` now names the images explicitly.
+- **Client-side visitor browser:** a prerendered page can't read the User-Agent. Server components
+  render one variant per browser through `byVisitorBrowser(render)` (plain server module) and the
+  client `ForVisitorBrowser` picks with `useDetectedBrowser` (`useSyncExternalStore`, Chrome on
+  the server). A helper exported from a 'use client' file can't be called from a server component.
+- **Contact page:** `useSearchParams()` in a static page bails out to the Suspense fallback at
+  build time; a fallback of `null` drops the form from the HTML, so the fallback is the same form
+  without the query.
+- **Date-dependent pages:** a scheduled blog post is decided at render time; the blog layout's
+  `revalidate = 3600` regenerates it. Paged listings use `generateStaticParams() { return [] }`
+  (rendered and cached on first visit, `dynamicParams` on): a past-the-end 404 and the page-1
+  redirect are cached too.
 - **requestLocale getter trap:** in `getRequestConfig`, destructuring `async ({ requestLocale })`
-  calls next-intl's getter, which reads `headers()` at once, so the page is dynamic even when the
-  value is never awaited. Take `params` and read `params.requestLocale` only when needed.
-- **Testing `next/root-params`:** the package is a placeholder the compiler replaces; imported in
-  Vitest it throws. Mock it (`vi.mock('next/root-params', () => ({ locale: async () => undefined }))`).
-- **How to find what forces dynamic:** add `export const dynamic = 'error'` to one page in a
-  container copy and build: the error names the API and the stack (`headers()` from
-  `i18n/request.ts` via the Navbar).
-- **Build in a container copy** (`git archive HEAD packages/web` or a tar of the tree into the
-  Docker volume with the existing `node_modules`), never in the checkout: a local `next build`
-  overwrites `.next`. Fonts (`next/font/google`) need network at build time, so build without
-  `--network none` and run the server with it. The `node:24` image has no `pkill`: stop one
-  server before starting the next or a second server silently fails to bind and the first answers.
+  calls next-intl's getter, which reads `headers()` at once. Take `params` and read
+  `params.requestLocale` only on the fallback path.
+- **Testing:** `next/root-params` is a compiler placeholder that throws when imported: mock it with
+  `vi.doMock('next/root-params', () => ({ locale: async () => value }))`. Test RootDocument as an
+  element tree (`await RootDocument(...)`), not with RTL (an `<html>` in a div). `next/font` mocks
+  must not use `font-*` variable names: `cn()` (tailwind-merge) drops them next to `font-sans`.
+  `@next/next/no-head-element` only exempts files under `app/`, so `<head>` in a shared document
+  component needs a disable comment.
+- **Finding what forces dynamic:** `export const dynamic = 'error'` on one page and build; the
+  error names the API. `__tests__/static-rendering.test.ts` guards the known causes.
+- **Shell trap:** a `cat <<'EOF'` chained after `&&` in this environment halved `\\` in a regex
+  (`[\\/]` became `[\/]`); write test files with the Write tool. See [[windows-shell-edit-scripts]].
 
-Related: [[sentry-server-cold-start-cost]], [[i18n-next-intl]], [[i18n-unsegmented-routes]], [[error-pages-next16]].
+Related: [[i18n-next-intl]], [[i18n-unsegmented-routes]], [[error-pages-next16]], [[social-preview-metadata-base]], [[visitor-browser-install-order]].

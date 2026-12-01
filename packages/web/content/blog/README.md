@@ -9,10 +9,11 @@ uses the components in `mdx-components.tsx`.
   early: until that date they are left out of the blog index, tag pages, sitemap and llms.txt on
   production and preview, and their page is a 404 on production (preview and local development
   show it with a "Scheduled" banner). Keep `updated` equal to `published` until the content
-  changes; no two posts share a `published` date. No deploy is needed on the day: every page
-  renders per request (the root layout reads the request locale), so the date check runs on each
-  request; the sitemap and llms.txt revalidate hourly. If blog pages ever become static, add a
-  daily revalidation (a Vercel cron calling `revalidatePath`) or posts will stay hidden.
+  changes; no two posts share a `published` date. No deploy is needed on the day: the blog pages are
+  prerendered and regenerated at most hourly (`revalidate` in `app/[locale]/(marketing)/blog/layout.tsx`),
+  so a post goes live within the hour after its date, on the first visit; the sitemap and llms.txt
+  revalidate hourly too. Keep that revalidation if the blog's rendering changes, or posts will stay
+  hidden until the next deploy.
 - **Scheduled posts under `next dev`:** locally they are also listed on the blog index, its pages,
   the tag pages, the topic chips and the previous/next links, each card flagged `Scheduled for
   <date>` (`scheduledPreviewEnabled` in `lib/blog/posts.ts`). `BLOG_DEV_SCHEDULED=0` turns that

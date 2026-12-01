@@ -1,5 +1,5 @@
 /**
- * Codes and link sets for the error pages (`app/not-found.tsx`, the `error.tsx` boundaries and
+ * Codes and link sets for the error pages (`NotFoundPage.tsx`, the `error.tsx` boundaries and
  * `app/global-error.tsx`), kept in one place so the 404 and 500 pages read as one family. Their
  * words are in the `errors` namespace of the message catalog.
  */

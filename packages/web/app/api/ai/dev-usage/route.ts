@@ -12,7 +12,7 @@ import { aiError, authenticateAiRequest, bodyRefused, invalidRequest } from '@/l
  * exercised end-to-end (near-cap, reset-to-0).
  *
  * Returns 404 outside `NODE_ENV === 'development'` — same gate as
- * `app/sentry-test/page.tsx` — before any auth work, so the route is not
+ * `app/(unlocalized)/sentry-test/page.tsx` — before any auth work, so the route is not
  * discoverable in production.
  */
 export async function POST(request: NextRequest) {

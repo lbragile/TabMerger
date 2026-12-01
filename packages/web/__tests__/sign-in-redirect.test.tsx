@@ -5,7 +5,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import SignInPage from '@/app/auth/sign-in/page'
+import SignInPage from '@/app/(unlocalized)/auth/sign-in/page'
 
 const push = vi.fn()
 const signInWithPassword = vi.fn()

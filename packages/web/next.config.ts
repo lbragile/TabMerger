@@ -110,6 +110,10 @@ const nextConfig: NextConfig = {
     // every new stable or canary release) when the installed Next.js version has a published
     // advisory.
     agentUpgrade: 'security',
+    // URLs that match no page render app/global-not-found.tsx. The site has two root layouts
+    // (`app/[locale]/` for the translated, prerendered pages and `app/(unlocalized)/` for
+    // `/auth/*`), so there is no single root layout a root `not-found.tsx` could render under.
+    globalNotFound: true,
   },
   images: {
     remotePatterns: [

@@ -1,7 +1,7 @@
 /**
  * Locale negotiation for routes outside `app/[locale]/` (i18n/negotiate.ts) and its use in the
- * request config (i18n/request.ts): cookie first, then Accept-Language, then the default; a
- * `[locale]` segment always wins.
+ * request config (i18n/request.ts): the `[locale]` root parameter always wins; without one, the
+ * proxy's locale header, then the cookie, then Accept-Language, then the default.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import {
@@ -97,47 +97,73 @@ describe('negotiateLocale', () => {
 describe('request config', () => {
   const cookieGet = vi.fn()
   const headerGet = vi.fn()
+  /** The `[locale]` root parameter (`next/root-params`): undefined outside `app/[locale]/`. */
+  let rootLocale: string | undefined
 
   beforeEach(() => {
     vi.resetModules()
     cookieGet.mockReset()
     headerGet.mockReset()
+    rootLocale = undefined
     vi.doMock('next-intl/server', () => ({ getRequestConfig: (fn: unknown) => fn }))
     vi.doMock('next/headers', () => ({
       cookies: async () => ({ get: cookieGet }),
       headers: async () => ({ get: headerGet }),
     }))
+    // A compiler placeholder that throws when imported for real.
+    vi.doMock('next/root-params', () => ({ locale: async () => rootLocale }))
   })
 
-  type Config = (args: { requestLocale: Promise<string | undefined> }) => Promise<{ locale: string }>
+  type Config = (params: { readonly requestLocale: Promise<string | undefined> }) => Promise<{ locale: string }>
 
-  async function resolve(requested: string | undefined) {
+  /**
+   * The resolved locale. `header` is next-intl's `requestLocale` (the proxy's locale header);
+   * `touched` records whether the config read it, since reading it reads `headers()`.
+   */
+  async function resolve({ segment, header }: { segment?: string; header?: string } = {}) {
+    rootLocale = segment
+    const touched = { requestLocale: false }
+    const params = {
+      get requestLocale() {
+        touched.requestLocale = true
+        return Promise.resolve(header)
+      },
+    }
     const { default: config } = (await import('@/i18n/request')) as unknown as { default: Config }
-    return (await config({ requestLocale: Promise.resolve(requested) })).locale
+    return { locale: (await config(params)).locale, touched }
   }
 
-  it('uses the [locale] segment and never reads cookies or headers when there is one', async () => {
-    expect(await resolve('en')).toBe('en')
+  it('uses the [locale] root parameter and reads no header or cookie when there is one', async () => {
+    const { locale, touched } = await resolve({ segment: 'en', header: 'de' })
+    expect(locale).toBe('en')
+    expect(touched.requestLocale).toBe(false)
     expect(cookieGet).not.toHaveBeenCalled()
     expect(headerGet).not.toHaveBeenCalled()
   })
 
   it('falls back to the default for an unknown segment', async () => {
-    expect(await resolve('xx')).toBe('en')
+    expect((await resolve({ segment: 'xx' })).locale).toBe('en')
   })
 
-  it('negotiates from the cookie, then Accept-Language, for a route without a segment (/auth/*)', async () => {
+  it("uses the proxy's locale header without a segment (the global 404 of /es/nope)", async () => {
+    const { routing } = await import('@/i18n/routing')
+    const other = routing.locales.find((l) => l !== routing.defaultLocale)!
+    expect((await resolve({ header: other })).locale).toBe(other)
+    expect(cookieGet).not.toHaveBeenCalled()
+  })
+
+  it('negotiates from the cookie, then Accept-Language, for a route without either (/auth/*)', async () => {
     const { routing } = await import('@/i18n/routing')
     const other = routing.locales.find((l) => l !== routing.defaultLocale)!
     cookieGet.mockReturnValue({ value: other })
-    expect(await resolve(undefined)).toBe(other)
+    expect((await resolve()).locale).toBe(other)
 
     cookieGet.mockReturnValue(undefined)
     headerGet.mockReturnValue(`${other};q=0.9`)
-    expect(await resolve(undefined)).toBe(other)
+    expect((await resolve()).locale).toBe(other)
     expect(headerGet).toHaveBeenCalledWith('accept-language')
 
     headerGet.mockReturnValue(null)
-    expect(await resolve(undefined)).toBe(routing.defaultLocale)
+    expect((await resolve()).locale).toBe(routing.defaultLocale)
   })
 })

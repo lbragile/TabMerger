@@ -24,11 +24,20 @@ export const TITLE_TEMPLATE = `%s | ${SITE_NAME}`
 
 /**
  * `app/opengraph-image.png` and `app/twitter-image.png` (the same 1280×640 picture). Next adds
- * them only to pages that set no `openGraph`/`twitter` of their own, so the helper names them
- * explicitly. The English alt text (`metadata.socialImageAlt`) matches the `.alt.txt` files next
- * to them (a test checks).
+ * them only where no layout or page below `app/` sets an `openGraph`/`twitter` object, and the
+ * root layouts (`app/[locale]/`, `app/(unlocalized)/`) set one (`siteMetadata`), so every card
+ * names them explicitly. The English alt text (`metadata.socialImageAlt`) matches the `.alt.txt`
+ * files next to them (a test checks).
  */
 const SOCIAL_IMAGE = { width: 1280, height: 640 }
+
+/** The site's social image, for the Open Graph and the Twitter card, with its alt text. */
+function socialImages(alt: string) {
+  return {
+    openGraph: [{ url: '/opengraph-image.png', ...SOCIAL_IMAGE, alt }],
+    twitter: [{ url: '/twitter-image.png', ...SOCIAL_IMAGE, alt }],
+  }
+}
 
 /** For pages search engines should never list (sign-in, share links, the signed-in app). */
 export const NOINDEX: Metadata['robots'] = { index: false }
@@ -80,7 +89,7 @@ export async function pageMetadata({
   const t = await getTranslations({ locale, namespace: 'metadata' })
   const url = englishOnly ? path : localizedPath(locale, path)
   const fullTitle = absoluteTitle ? title : TITLE_TEMPLATE.replace('%s', title)
-  const alt = t('socialImageAlt')
+  const images = socialImages(t('socialImageAlt'))
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
@@ -95,13 +104,13 @@ export async function pageMetadata({
       url,
       title: fullTitle,
       description,
-      images: [{ url: '/opengraph-image.png', ...SOCIAL_IMAGE, alt }],
+      images: images.openGraph,
     },
     twitter: {
       card: 'summary_large_image',
       title: fullTitle,
       description,
-      images: [{ url: '/twitter-image.png', ...SOCIAL_IMAGE, alt }],
+      images: images.twitter,
     },
   }
 }
@@ -116,6 +125,7 @@ export async function siteMetadata(locale: AppLocale): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'metadata' })
   const homeTitle = t('homeTitle')
   const description = t('siteDescription')
+  const images = socialImages(t('socialImageAlt'))
   return {
     title: { default: homeTitle, template: TITLE_TEMPLATE },
     description,
@@ -126,11 +136,13 @@ export async function siteMetadata(locale: AppLocale): Promise<Metadata> {
       siteName: SITE_NAME,
       title: homeTitle,
       description,
+      images: images.openGraph,
     },
     twitter: {
       card: 'summary_large_image',
       title: homeTitle,
       description,
+      images: images.twitter,
     },
   }
 }
