@@ -126,7 +126,11 @@ jobs:
           # bare URL — writing that straight to $GITHUB_OUTPUT failed with "Invalid
           # format", after a deployment that had actually succeeded. Ask for JSON
           # explicitly, log it in full, and pull the URL out of it.
-          out=$(vercel deploy --prebuilt --non-interactive --format json)
+          # --archive=tgz uploads the build as one archive: the prerendered site is
+          # over the CLI's 15,000-file upload limit ("`files` should NOT have more
+          # than 15000 items"). Under bash -e a failing $(...) exits before the echo
+          # below, hiding Vercel's error, so print it on failure too.
+          out=$(vercel deploy --prebuilt --archive=tgz --non-interactive --format json) || { echo "$out"; exit 1; }
           echo "$out"
 
           # The parser is written to a file through a QUOTED heredoc ('JS'), which
